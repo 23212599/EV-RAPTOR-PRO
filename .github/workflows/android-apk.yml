@@ -80,3 +80,23 @@ jobs:
         with:
           name: EV-RAPTOR-PRO-debug-apk
           path: ${{ steps.apk.outputs.path }}
+
+
+      - name: Fix Java Kotlin JVM target
+        run: |
+          BUILD_FILE=$(find extracted -type f -path '*/app/build.gradle.kts' | head -n 1)
+          if [ -z "$BUILD_FILE" ]; then
+            echo "app/build.gradle.kts not found"
+            exit 1
+          fi
+          cat >> "$BUILD_FILE" <<'EOF'
+
+          tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
+              sourceCompatibility = "17"
+              targetCompatibility = "17"
+          }
+
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+          }
+          EOF
