@@ -1,1 +1,70 @@
-.github/workflows/android-apk.yml
+
+
+name: Build EV RAPTOR PRO APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download source repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extract Android source ZIP
+        run: |
+          mkdir extracted
+          unzip -o EV_RAPTOR_GITHUB_ACTIONS_READY.zip -d extracted
+
+      - name: Build Android APK
+        run: |
+          PROJECT_FILE=$(find extracted -type f \( -name settings.gradle.kts -o -name settings.gradle \) | head -n 1)
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "Gradle project not found in ZIP"
+            find extracted -maxdepth 4 -type f
+            exit 1
+          fi
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          gradle -p "$PROJECT_DIR" assembleDebug
+
+      - name: Find APK
+        id: apk
+        run: |
+          APK=$(find extracted -type f -path '*/build/outputs/apk/debug/*.apk' | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "APK not found"
+            exit 1
+          fi
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EV-RAPTOR-PRO-debug-apk
+          path: ${{ steps.apk.outputs.path }}
