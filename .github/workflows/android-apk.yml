@@ -1,5 +1,4 @@
 
-
 name: Build EV RAPTOR PRO APK
 
 on:
@@ -26,34 +25,47 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK licenses
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "Android SDK manager not found"
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" --licenses </dev/null
 
-      - name: Install Android SDK components
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Android SDK
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Extract Android source ZIP
+      - name: Extract Android source
         run: |
+          ZIP_FILE=$(find . -maxdepth 1 -type f -name '*.zip' ! -name 'EV_RAPTOR_PWA_TEST_0.1.zip' | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "Android source ZIP not found"
+            exit 1
+          fi
           mkdir extracted
-          unzip -o EV_RAPTOR_GITHUB_ACTIONS_READY.zip -d extracted
+          unzip -o "$ZIP_FILE" -d extracted
 
-      - name: Build Android APK
+      - name: Build APK
         run: |
           PROJECT_FILE=$(find extracted -type f \( -name settings.gradle.kts -o -name settings.gradle \) | head -n 1)
           if [ -z "$PROJECT_FILE" ]; then
-            echo "Gradle project not found in ZIP"
-            find extracted -maxdepth 4 -type f
+            echo "Gradle project not found"
             exit 1
           fi
           PROJECT_DIR=$(dirname "$PROJECT_FILE")
           gradle -p "$PROJECT_DIR" assembleDebug
 
-      - name: Find APK
+      - name: Locate APK
         id: apk
         run: |
           APK=$(find extracted -type f -path '*/build/outputs/apk/debug/*.apk' | head -n 1)
@@ -68,7 +80,3 @@ jobs:
         with:
           name: EV-RAPTOR-PRO-debug-apk
           path: ${{ steps.apk.outputs.path }}
-      - name: Accept Android SDK licenses
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
-          
