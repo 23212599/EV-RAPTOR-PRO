@@ -85,7 +85,7 @@ jobs:
           PROJECT_DIR=$(dirname "$PROJECT_FILE")
           gradle -p "$PROJECT_DIR" assembleDebug
 
-          name: Locate APK
+        - name: Locate APK
         id: apk
         run: |
           APK=$(find extracted -type f -path '*/build/outputs/apk/debug/*.apk' | head -n 1)
