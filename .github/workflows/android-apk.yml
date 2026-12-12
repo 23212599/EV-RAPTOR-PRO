@@ -48,7 +48,7 @@ jobs:
       - name: Extract Android source
         run: |
           
-          ZIP_FILE=$(find . -maxdepth 1 -type f -name 'EV_RAPTOR_PRO_v0.8_RGB_TFT_SOURCE.zip' | head -n 1)
+          ZIP_FILE=$(find . -maxdepth 1 -type f -name 'EV_RAPTOR_PRO_v1.0_UNIVERSAL_MONITOR_SOURCE.zip..zip' | head -n 1)
           if [ -z "$ZIP_FILE" ]; then
             echo "Android source ZIP not found"
             exit 1
