@@ -48,12 +48,13 @@ jobs:
       - name: Extract Android source
         run: |
           
-          ZIP_FILE=$(find . -maxdepth 1 -type f -name 'EV_RAPTOR_PRO_v1.0_UNIVERSAL_MONITOR_SOURCE.zip..zip' | head -n 1)
-          if [ -z "$ZIP_FILE" ]; then
+          ZIP_FILE="./EV_RAPTOR_PRO_v1.0_UNIVERSAL_MONITOR_SOURCE.zip"
+          if [ ! -f "$ZIP_FILE" ]; then
             echo "Android source ZIP not found"
+            ls -la
             exit 1
           fi
-          mkdir extracted
+          mkdir -p extracted
           unzip -o "$ZIP_FILE" -d extracted
 
       - name: Fix Java Kotlin JVM target
